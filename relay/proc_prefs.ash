@@ -12,3 +12,8 @@ boolean procOn() {
 boolean procIncludesNone() {
 	return procPref("procIncludeNone", "true").to_boolean();
 }
+
+// Public chat can be disabled independently of the existing chatbot hook.
+boolean procPublicChat() {
+	return procPref("procPublicChat", "true").to_boolean();
+}

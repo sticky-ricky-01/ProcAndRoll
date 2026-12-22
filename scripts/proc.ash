@@ -52,6 +52,7 @@ void main(string ... words) {
 	case "on":
 		set_property("procRotate", "true");
 		procCliStatus(procRefresh());
+		if (procPublicChat()) print("proc: open or reload relay chat for public channels.", "olive");
 		return;
 	case "off":
 		set_property("procRotate", "false");

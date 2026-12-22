@@ -120,6 +120,7 @@ def run_client(client):
     """Use an isolated installation. KoLmafia may exit zero on ASH errors."""
     command = ["java", "-jar", str(client)] if client.suffix == ".jar" else [str(client)]
     scripts = sorted(p.name for p in Path("scripts").glob("*.ash"))
+    scripts.extend(["lchat.ash", "mchat.ash", "proc_public.ash"])
     commands = [f"verify {name}" for name in scripts] + ["exit"]
     with TemporaryDirectory() as work:
         Path(work, "settings").mkdir()

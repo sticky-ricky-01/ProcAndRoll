@@ -1,6 +1,7 @@
 // Run logged out with 'call tests/proc_name.test.ash'. These fixtures are
 // handwritten. Never paste a character sheet here, it contains session data.
 import <proc_name.ash>
+import <proc_relay.ash>
 
 int failures = 0;
 int cases = 0;
@@ -225,12 +226,40 @@ void checkSender() {
 	checkBool("empty sender and player cannot match", procIsSelf("", ""), false);
 }
 
+void checkRelay() {
+	foreach i, channel in split_string("games radio newbie trade normal", " ") {
+		checkBool("relay handles /" + channel, procRelayChannel(channel), true);
+	}
+	foreach i, channel in split_string("clan hobopolis slimetube dread hauntedhouse talkie", " ") {
+		checkBool("chatbot handles /" + channel, procRelayChannel(channel), false);
+	}
+	checkBool("unknown destination", procRelayChannel(""), false);
+	checkBool("malformed channel", procRelayChannel("games/test"), false);
+	checkBool("first public message", procNewMessage("19", ""), true);
+	checkBool("new public message", procNewMessage("100", "99"), true);
+	checkBool("replayed message", procNewMessage("20", "20"), false);
+	checkBool("older message", procNewMessage("19", "20"), false);
+	checkBool("private message", procNewMessage("pm123_1", ""), false);
+	checkBool("no message ID", procNewMessage("", ""), false);
+	checkBool("invalid position can recover", procNewMessage("21", "broken"), true);
+
+	string page = "<HTML><HEAD><script>start()</script></HEAD></HTML>";
+	string injected = procChatPage(page, "123", "fixture");
+	checkBool("hook loads before the game script", injected.starts_with(
+		"<HTML><HEAD><script src=\"/proc_public_chat.js\""), true);
+	check("only one hook per page", procChatPage(injected, "123", "fixture"), injected);
+	check("logged out", procChatPage(page, "0", ""), page);
+	check("no session", procChatPage(page, "123", ""), page);
+	check("leave errors alone", procChatPage("unavailable", "123", "fixture"), "unavailable");
+}
+
 void main() {
 	checkSheet();
 	checkReceipt();
 	checkCycle();
 	checkCache();
 	checkSender();
+	checkRelay();
 	if (failures > 0) abort("proc_name: " + failures + " failure(s)");
 	print("proc_name: all cases passed (" + cases + ")", "green");
 }

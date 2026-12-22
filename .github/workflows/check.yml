@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check public chat responses
+        run: node --test tests/proc_public_chat.test.js
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
