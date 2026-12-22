@@ -1,189 +1,108 @@
 # ProcAndRoll
 
-Rotates your Kingdom of Loathing **name proclamation** as you speak, so a
-conversation does not go by with every line of yours wearing the same one.
+Rotate your Kingdom of Loathing name proclamation after each of your messages
+that KoLmafia forwards to a chatbot. Rotation starts **off**.
 
-A proclamation decorates your name in chat and on your character sheet. You
-switch between the ones you own from a cog beside your name on `charsheet.php`.
-This does that switching for you, once per line you say.
+## Try it
 
-## What it does
-
-| | |
-|---|---|
-| `proc` | what you own, which is active, and whether rotation is on |
-| `proc next` | move it on by hand, and say why if it could not |
-| `proc on` / `proc off` | turn the rotation on or off |
-
-| setting | default | |
-|---|---|---|
-| `procRotate` | `false` | whether saying anything moves the name on |
-| `procIncludeNone` | `true` | whether the plain, undecorated name is one of the turns |
-
-Rotation is **off by default**. The first thing anybody does with a new install
-is see what it does, and the cost of finding that out is your own name looking
-wrong in front of a room.
-
-`procIncludeNone` defaults to on for a reason that will date: with one
-proclamation owned, excluding the plain name leaves a cycle of one and nothing
-ever changes. Once you own two, turning it off is what stops your name going
-plain every other line.
-
-`proc` reads your character sheet fresh each time, so a proclamation bought
-since the last run turns up by itself — nothing here holds a list of
-proclamations, and a list written into a file here would be wrong the day it was
-written.
-
-## Installing
-
-Through KoLmafia's own git manager, which takes the top-level `scripts/` and
-`relay/` folders.
-
-On a machine where the repository is being *written* there is no checkout to
-update — use `tools/dev-install.sh <KoLmafia root>`, which copies the same
-folders plus the ASH tests. Read its header before changing it: it copies rather
-than symlinks, and the reason is a measured KoLmafia behaviour, not a
-preference.
-
-## Setting it up
-
-Rotation needs two things: something that notices you spoke, and the setting
-turned on. Do them in that order — the second is what starts changing your name
-in front of a room, so leave it until the first is working.
-
-Which of the three below applies depends on what is already in KoLmafia's single
-`chatbotScript` slot, because there is only one and something else may hold it.
-
-### If you already run a chatbot of your own
-
-Add two lines to it. The call goes **above** anything that returns early on your
-own messages: most chatbots ignore their own host's lines, and those are exactly
-the lines this needs to see.
+Install this fork in KoLmafia's graphical CLI. If you're trying a branch, append
+its name to the checkout command. Keep only one copy of ProcAndRoll installed
+because each copy supplies the same script names.
 
 ```
+git checkout sticky-ricky-01/ProcAndRoll
+proc
+get chatbotScript
+```
+
+`proc` lists the proclamations you own and highlights the active one. It leaves
+your name alone. To try a single change, run `proc next`.
+
+KoLmafia has one chatbot slot. Pick the setup that fits it.
+
+- **Empty slot** — Run `set chatbotScript = proc_chatbot.ash`.
+- **Your own chatbot** — Import `proc_name.ash` and call `procTurn(sender)`
+  before any code that skips your own messages. See the example below.
+- **A chatbot installed by another project** — If it has a setting for passing
+  the sender to another script, point that setting at `proc_chatline.ash`.
+  Editing its installed files will lose your changes on update.
+
+```ash
 import <proc_name.ash>
 
 void main(string sender, string message, string channel) {
     procTurn(sender);
-    ...
+    // Continue with your existing handler.
 }
 ```
 
-Your chatbot is your own file, so nothing overwrites this.
+Open chat, then run `proc on`. Try two messages in `/clan` with a pause between
+them. The first uses your current name. After KoLmafia sees it, ProcAndRoll
+selects the next name for the following message.
 
-### If you use a game host's shipped chatbot
+## Commands and settings
 
-Do not edit it. A shipped script is replaced by the next `git update` and
-rotation stops with no error and no sign of why. If the host offers a setting
-naming a script to hand each line's sender to, point it at `proc_chatline.ash`
-— which exists for exactly this, and takes the sender alone:
+| gCLI command | What it does |
+| --- | --- |
+| `proc` | Refresh the list, sync to the checked name and show rotation status. |
+| `proc next` | Switch once, even with rotation off. Report the result or reason for failure. |
+| `proc on` | Enable rotation and sync to the character sheet. |
+| `proc off` | Stop automatic changes. Leave the current name in place. |
+| `set procIncludeNone = false` | Skip the plain name. Use `true` to include it again. |
 
-```
-set <that host's setting> = proc_chatline.ash
-```
+The settings are `procRotate` (default `false`) and `procIncludeNone` (default
+`true`). Rotation needs two eligible choices. If you own just one proclamation,
+keep the plain name in the cycle.
 
-### If you have no chatbot at all
+## If the name stays the same
 
-```
-set chatbotScript = proc_chatbot.ash
-```
+1. Run `proc`. This also resyncs after a purchase or a change made with the
+   character sheet's cog.
+2. Try `proc next` to check that KoL accepts a change. Automatic rotation stays
+   quiet so it won't interrupt chat.
+3. Check the chatbot slot and channel. In KoLmafia r29552 the standard hook
+   receives `/clan`, `/hobopolis`, `/slimetube`, `/dread`, `/hauntedhouse` and
+   `/talkie`. It misses `/games`. Private messages can reach the hook too,
+   but only a matching sender triggers rotation.
 
-**Then open chat once**, if KoLmafia's chat is not already running. The
-preference alone starts nothing: KoLmafia only looks for a chatbot script when a
-chat pane asks for chat, so with chat stopped the setting sits there doing
-nothing. Once chat is running it is read fresh for every message and needs no
-restart.
+Fast messages can share a proclamation if the first switch is still in flight.
+Bot announcements sent under your name also count. Use `proc off` before a
+burst of scripted chat if you want to avoid a request for every line.
 
-### Last, turn it on
+## How rotation works
 
-```
-proc on
-```
+Both chat adapters call `procTurn(sender)`. The three-argument adapter fits
+KoLmafia's chatbot interface. The sender-only adapter accepts a missing argument
+without prompting. Decorated senders are matched using `data-pname` when
+available, with a tag-stripping fallback for names split across spans.
 
-`proc` then says whether rotation is on and how many turns are in the cycle. Say
-two lines anywhere the chatbot hears and your name should differ between them —
-remembering the switch happens *after* a line, so the first one after `proc on`
-still wears whatever was already set.
+The character sheet supplies both the choices and the current position.
+ProcAndRoll matches radio buttons to their labels, follows the displayed order
+and keeps the IDs and names in the daily `_procList` cache. `_procLast` holds
+the last confirmed selection. A missing or invalid cache requires one fresh
+read before choosing a target.
 
-With one proclamation owned, leave `procIncludeNone` alone: excluding the plain
-name would leave a cycle of one. Once you own two, `set procIncludeNone = false`
-is what stops your name going plain every other line.
+A normal turn makes one POST to `charsheet.php` with `action=namecgi`, the
+chosen `whichcgi` and the session password. The returned sheet must have exactly
+one checked radio and it must match the request. That response refreshes the
+cache. An unconfirmed change clears the cached list so the next turn reads the
+sheet again. ProcAndRoll never retries a switch on the same message.
 
-## The trigger
+## Development
 
-`procTurn(sender)` is the whole hook — whatever sees your line calls it with the
-sender it saw, and this decides whether that was you and whether to move the
-name on. The two scripts above are each one call to it: `proc_chatbot.ash` for
-KoLmafia to run as the chatbot, `proc_chatline.ash` for a handler that hands
-over a sender and nothing else.
+From the repository root, run the static checks alone or pass a KoLmafia jar
+or executable to also run the ASH suite and verify all three entry points.
+The client check uses a temporary directory and needs no login.
 
-**After the line, not before it**, which is the one compromise in the feature.
-There is no hook on a chat send: `RelayRequest.run()` answers a chat request and
-returns before it would consider a relay override, so nothing can choose a
-proclamation and *then* speak. What this does instead is move the setting on
-once a line has gone, so the next one differs — which looks the same in a room
-(no two consecutive lines alike) and is not the same thing (the first line after
-you switch the feature on wears whatever was already set).
-
-A KoLmafia chatbot is one such trigger, and an unreliable one by nature:
-KoLmafia only passes a chatbot some of what you say, and on a stock KoLmafia the
-channel list it passes leaves `/games` out entirely.
-
-**Nothing here bounds the rate.** `procTurn` fires once per line, so the ceiling
-is however fast lines arrive — slow for a person typing, not slow for anything
-scripted. A trigger that can fire quickly wants a gap of its own.
-
-**A bot's own lines count as yours**, which is the part that surprises people.
-KoLmafia cannot tell a line a script sent from one you typed: every
-public-channel message reaches the chatbot with no own-sender filter, and a sent
-line comes back through the poll like any other. So if the handler you hook this
-into also *announces* things, it rotates on its own announcements — several per
-event, across however many channels it says them in, each one a character-sheet
-post. That is accepted rather than worked around, because the alternative is
-this guessing which of your lines were really yours.
-
-## Checks
-
-```
+```sh
 python3 .github/check.py
+python3 .github/check.py /path/to/KoLmafia.jar
 ```
 
-Resolves every `import <x.ash>`, checks that every call has a definition, that
-no definition sits below its first use, and that no identifier collides with a
-name ASH has reserved.
+For an interactive development install, run
+`tools/dev-install.sh /path/to/KoLmafia-root` after edits, then
+`call tests/proc_name.test.ash` in the gCLI. The installer copies the scripts
+and tests, replacing files of the same name. Use a separate test install.
 
-It does **not** run the ASH suite — that needs a KoLmafia, so a green CI check
-is not evidence the tests ran. Run them in a client:
-
-```
-call tests/proc_name.test.ash
-```
-
-That suite touches no preference, no file and no network, so it runs in a
-KoLmafia with nobody logged in. The two functions that do reach KoL —
-`procFetch` and `procSet` — are not called from it, since checking them would
-mean changing your own name.
-
-## What was read off a real character sheet
-
-The wiki has nothing on proclamations at all, so everything in
-`relay/proc_name.ash` was measured:
-
-- **The switch is one post.** `charsheet.php`, `action=namecgi`, `whichcgi=<n>`,
-  and the session password. Set 0, read back 0, set 1, read back 1.
-- **The same page is the catalogue.** A plain GET renders one radio per
-  proclamation owned plus None, with the name and its blurb in the `<label>`
-  beside it.
-- **`whichcgi` is the proclamation's own id**, not a position in the list. KoL
-  builds its CSS class from the same number. Nothing here assumes the numbers
-  are contiguous, or that any particular one means anything.
-- **`charsheet.php` is not a chat request**, which is the only reason any of this
-  can be done from a script. `GenericRequest.shouldIgnore()` refuses
-  `submitnewchat.php` and `newchatmessages.php` and nothing else, so
-  `visit_url()` posts this happily.
-
-## Privacy
-
-No player names, no chat or game history, nothing read off a live install, and
-no other repository named — not in the code, the tests, the fixtures, the
-documentation or a commit message. Test fixtures use invented names.
+Use invented names and handwritten fixtures. Keep real character sheets,
+session details, chat logs and player history out of the repository.

@@ -1,385 +1,233 @@
-// proc_name.ash -- the host's name decoration, and moving it on.
-//
-// A PROCLAMATION decorates a player's name in chat and on their character
-// sheet. A player can own several and switches between them from a cog beside
-// their name on charsheet.php. This rotates them, so a host who says several
-// lines in an evening does not say all of them wearing the same one.
-//
-// EVERYTHING HERE WAS READ OFF A REAL CHARACTER SHEET, not inferred from the
-// wiki, which had nothing on the item at all:
-//
-//   THE SWITCH IS ONE POST. charsheet.php, action=namecgi, whichcgi=<n>, and
-//   the session password. Measured: set 0, read back 0, set 1, read back 1.
-//
-//   THE SAME PAGE IS THE CATALOGUE. A plain GET renders one radio per
-//   proclamation owned plus None, as
-//   <input type="radio" name="whichcgi" value="N" id="ncgiN" [checked]>, with
-//   the name and its blurb in the <label> beside it. So nothing here holds a
-//   list of proclamations: one bought tomorrow turns up by itself, and a
-//   catalogue written into this file would be wrong the day it was written.
-//
-//   whichcgi IS THE PROCLAMATION'S OWN ID, not a position in the list. KoL
-//   generates its CSS class from the same number -- Fiery is `ncgi1` and
-//   whichcgi=1 -- so the ids do not shift when another is added. Even so,
-//   nothing below assumes the numbers are contiguous or that 1 is anything in
-//   particular; the list says what exists and the list is what is walked.
-//
-// AND charsheet.php IS NOT A CHAT REQUEST, which is the only reason any of
-// this can be done from a script at all. GenericRequest.shouldIgnore() refuses
-// submitnewchat.php and newchatmessages.php and nothing else. So the whole
-// business of a script being unable to post chat -- which is why anything that
-// SPEAKS in KoL has to hand its lines to a browser -- has no bearing here.
-// visit_url() posts this happily, and that is what makes a rotator possible at
-// all.
-
+// The CLI and both chat adapters use the same rotation.
 import <proc_prefs.ash>
 
-// One row of the cog's popup: a proclamation the host owns, or None.
 record proc_name {
-	int which;      // the whichcgi value, which is the proclamation's own id
-	string name;    // "Fiery", or "" for None
-	string blurb;   // "This name is on fire."
-	boolean active; // the radio KoL rendered as checked
+	int which;       // KoL's whichcgi ID, independent of display order
+	string name;     // empty only for the plain name
+	string blurb;
+	boolean active;
 };
 
-// What a switch did, or did not do: enough for a caller to report a failure
-// in the caller's own words rather than have this file print one.
 record proc_switch {
 	boolean ok;
-	string why;   // why not, when nothing moved
-	int which;    // what is active now
-	string name;  // and what it is called
+	string why;
+	int which;
+	string name;
 };
 
 string PROC_LIST_PREF = "_procList";
 string PROC_LAST_PREF = "_procLast";
 
-// --- Reading the cog's popup -------------------------------------------------
-
-// THE RADIOS, IN THE ORDER THE PAGE PUT THEM IN, which is ascending whichcgi
-// and is also the order the cycle walks. KoL writes the list; this does not
-// sort it.
-//
-// A PAGE THAT PARSES TO NOTHING IS A FAILURE, NOT AN EMPTY LIST. charsheet.php
-// always has at least the None radio for anybody who owns a proclamation, and
-// an empty answer means the fetch failed, the player is logged out, or KoL
-// changed the markup. Switching to "the first of nothing" on the strength of
-// that is how a script sets something nobody asked for, so every caller below
-// checks the count before it acts.
+// KoL links each radio to its label by ID. Follow that link, independent of
+// the table layout, attribute order or markup used to decorate the name.
 proc_name [int] procParse(string page) {
-	proc_name [int] out;
-	if (page == "") return out;
+	proc_name [int] rows;
+	proc_name [int] invalid;
+	if (!page.contains_text("whichcgi")) return invalid;
 
-	// The whole radio, then its label, in one pass. The label is matched
-	// separately below rather than in this pattern, because the markup between
-	// the two carries a <style> block and a nest of spans for the decoration
-	// itself -- a single pattern spanning both would have to be greedy across
-	// all of it and would match the NEXT row's label on the last iteration.
-	matcher rows = create_matcher(
-		"name=\"whichcgi\" value=\"(\\d+)\" id=\"ncgi(\\d+)\"([^>]*)>", page);
-	while (rows.find()) {
+	string [string] labels;
+	foreach i, html in xpath(page, "//label[@for]") {
+		matcher link = create_matcher("^<label\\b[^>]* for=\"ncgi([0-9]+)\"", html);
+		if (!link.find()) continue;
+		string key = link.group(1);
+		if (labels contains key) return invalid;
+		labels[key] = html;
+	}
+
+	int checked = 0;
+	foreach i, tag in xpath(page, "//input[@name='whichcgi']") {
+		matcher value = create_matcher(" value=\"([0-9]+)\"", tag);
+		if (!tag.contains_text(" type=\"radio\"") || !value.find()) return invalid;
+		string key = value.group(1);
+		if (!tag.contains_text(" id=\"ncgi" + key + "\"") || !(labels contains key)) return invalid;
+		string label = labels[key];
+		remove labels[key];
+
 		proc_name row;
-		row.which = rows.group(1).to_int();
-		row.active = rows.group(3).contains_text("checked");
+		row.which = key.to_int();
+		if (row.which.to_string() != key) return invalid;
+		row.active = tag.contains_text(" checked=");
+		if (row.active) checked += 1;
 
-		// The name and the blurb, from the <label> that follows this radio.
-		// KoL writes None as a grey <small> with no bold name, and a real one
-		// as "<b>Fiery</b>: This name is on fire." -- so an absent name is how
-		// None is told apart, and not by its number being zero.
-		//
-		// CUT TO THE NEXT RADIO FIRST, so the pattern below cannot reach past
-		// this row into the following one's label. A matcher over the
-		// remainder rather than an offset into the page, because ASH's find()
-		// takes a matcher and nothing else -- Java's find(int) is not exposed.
-		string rest = page.substring(rows.end());
-		matcher next = create_matcher("name=\"whichcgi\" value=\"\\d+\"", rest);
-		string label = next.find() ? rest.substring(0, next.start()) : rest;
-
-		matcher named = create_matcher("<small[^>]*><b>([^<]*)</b>:\\s*([^<]*)</small>", label);
+		matcher named = create_matcher(
+			"<small[^>]*>\\s*<b>([^<]+)</b>\\s*:\\s*([^<]*)</small>", label);
 		if (named.find()) {
-			row.name = named.group(1);
-			row.blurb = named.group(2);
+			row.name = named.group(1).entity_decode();
+			row.blurb = named.group(2).entity_decode();
+			if (row.name == "") return invalid;
+		} else if (!create_matcher("<small[^>]*>\\s*None\\s*</small>", label).find()) {
+			// A broken label must never silently become the plain name.
+			return invalid;
 		}
-		out[count(out)] = row;
+		rows[count(rows)] = row;
 	}
-	return out;
+	if (checked != 1 || count(labels) > 0) return invalid;
+	return rows;
 }
 
-// What the host owns, from KoL.
-//
-// A FETCH, SO NOT ON THE PATH OF A SPOKEN LINE. procOwned() below is
-// what the hook uses; this is what fills it.
-proc_name [int] procFetch() {
-	return procParse(visit_url("charsheet.php"));
-}
-
-// --- Keeping the list between lines -------------------------------------------
-
-// THE LIST IS CACHED, because the alternative is a page fetch every time the
-// host says anything. A proclamation is bought once and then owned forever, so
-// the list is as close to constant as anything in this script -- and the
-// underscore prefix means KoLmafia drops it at rollover, which is a cheap
-// enough refresh for something that changes at the rate of a purchase.
-//
-// Stored as "which:name|which:name", not JSON: nothing outside this file reads
-// it, so a format with a parser is a parser nobody needs.
+// Keep the daily which:name|which:name format. The CLI fetches blurbs fresh.
 string procPack(proc_name [int] rows) {
-	buffer out;
+	buffer packed;
 	foreach i, row in rows {
-		if (out.length() > 0) out.append("|");
-		// The blurb is not kept. It is shown by the gCLI row and the console
-		// from a fresh fetch; caching it would mean carrying KoL's prose in a
-		// preference for no reader.
-		out.append(row.which + ":" + row.name);
+		if (packed.length() > 0) packed.append("|");
+		string name = row.name.replace_string("%", "%25").replace_string("|", "%7C");
+		packed.append(row.which + ":" + name);
 	}
-	return out.to_string();
+	return packed.to_string();
 }
 
 proc_name [int] procUnpack(string packed) {
-	proc_name [int] out;
-	if (packed == "") return out;
+	proc_name [int] rows;
+	proc_name [int] invalid;
+	boolean [int] seen;
+	// split_string discards trailing empty fields.
+	if (packed == "" || packed.ends_with("|")) return invalid;
 	foreach i, part in packed.split_string("\\|") {
-		if (part == "") continue;
-		int at = part.index_of(":");
-		if (at < 0) continue;
+		matcher entry = create_matcher("^([0-9]+):(.*)$", part);
+		if (!entry.find()) return invalid;
 		proc_name row;
-		string which = part.substring(0, at);
-		// A packed list that does not parse is treated as no list at all, so
-		// the next caller refetches. Half a list is worse than none: the cycle
-		// would walk the half it could read and never reach the rest.
-		//
-		// CLEARED, NOT JUST RETURNED. The first version of this returned `out`
-		// as it stood, which is the rows read BEFORE the bad one -- so a field
-		// whose second entry was broken handed back a confident list of one
-		// and the cache was never refetched. tests/proc_name.test.ash
-		// caught it.
-		if (!which.is_integer()) {
-			clear(out);
-			return out;
-		}
-		row.which = which.to_int();
-		row.name = part.substring(at + 1);
-		out[count(out)] = row;
+		row.which = entry.group(1).to_int();
+		if (seen[row.which] || row.which.to_string() != entry.group(1)) return invalid;
+		seen[row.which] = true;
+		row.name = entry.group(2).replace_string("%7C", "|").replace_string("%25", "%");
+		rows[i] = row;
 	}
-	return out;
+	return rows;
 }
 
-// The list, from the cache when it has one and from KoL when it does not.
-proc_name [int] procOwned() {
-	proc_name [int] cached = procUnpack(get_property(PROC_LIST_PREF));
-	if (count(cached) > 0) return cached;
-	proc_name [int] fresh = procFetch();
-	// ONLY A LIST WORTH HAVING IS STORED. Caching an empty answer would turn
-	// one failed fetch into a feature that stays broken until rollover.
-	if (count(fresh) > 0) set_property(PROC_LIST_PREF, procPack(fresh));
-	return fresh;
+// Old installs may have a catalogue but no cursor. Fetch once in that case.
+proc_name [int] procRestore(string packed, string last) {
+	proc_name [int] rows = procUnpack(packed);
+	foreach i, row in rows {
+		if (row.which.to_string() == last) {
+			rows[i].active = true;
+			return rows;
+		}
+	}
+	clear(rows);
+	return rows;
+}
+
+proc_name procActive(proc_name [int] rows) {
+	foreach i, row in rows {
+		if (row.active) return row;
+	}
+	return new proc_name(-1);
+}
+
+proc_name [int] procEligible(proc_name [int] owned, boolean none) {
+	proc_name [int] cycle;
+	foreach i, row in owned {
+		if (none || row.name != "") cycle[count(cycle)] = row;
+	}
+	return cycle;
+}
+
+int procStep(proc_name [int] cycle, string last) {
+	if (count(cycle) < 2) return -1;
+	foreach i, row in cycle {
+		if (row.which.to_string() == last) return cycle[(i + 1) % count(cycle)].which;
+	}
+	// The previous selection may have been excluded by procIncludeNone.
+	return cycle[0].which;
+}
+
+int procStep(proc_name [int] cycle) {
+	return procStep(cycle, procActive(cycle).which.to_string());
+}
+
+// Only a checked radio confirms the switch. A successful HTTP request alone
+// doesn't tell us whether KoL accepted the selection.
+proc_switch procReceipt(proc_name [int] rows, int which) {
+	proc_name current = procActive(rows);
+	if (current.which < 0) return new proc_switch(false, "could not read the proclamation list back", -1);
+	if (current.which == which) return new proc_switch(true, "", which, current.name);
+	return new proc_switch(false, "asked for " + which + ", KoL kept " + current.which,
+		current.which, current.name);
 }
 
 void procForget() {
 	set_property(PROC_LIST_PREF, "");
 }
 
-// --- Which ones the cycle is allowed to use -----------------------------------
-
-// Both settings are read from proc_prefs.ash, where every other one in this
-// script lives: procOn() and procIncludesNone().
-//
-// THE LIST AND THE POSITION COME IN AS ARGUMENTS, and the preference-reading
-// wrappers are the two one-liners below them, and the reason for the split is
-// testability: a KoLmafia with nobody logged in has no preferences at all --
-// set_property does nothing and get_property answers "" -- so a cycle that read
-// them itself could not be tested anywhere but in a live client, in front of
-// the room.
-proc_name [int] procEligible(proc_name [int] owned, boolean none) {
-	proc_name [int] out;
-	foreach i, row in owned {
-		// None is the row with no name, not the row numbered zero -- see
-		// procParse(). A future None at some other number still reads
-		// as None, and a future proclamation numbered 0 would not.
-		if (!none && row.name == "") continue;
-		out[count(out)] = row;
+// A fresh sheet supplies both the catalogue and the starting position.
+void procRemember(proc_name [int] rows) {
+	if (count(rows) == 0) {
+		procForget();
+		return;
 	}
-	return out;
+	set_property(PROC_LIST_PREF, procPack(rows));
+	set_property(PROC_LAST_PREF, procActive(rows).which.to_string());
+}
+
+proc_name [int] procFetch() {
+	return procParse(visit_url("charsheet.php", false));
+}
+
+proc_name [int] procRefresh() {
+	proc_name [int] rows = procFetch();
+	procRemember(rows);
+	return rows;
+}
+
+proc_name [int] procOwned() {
+	proc_name [int] rows = procRestore(get_property(PROC_LIST_PREF), get_property(PROC_LAST_PREF));
+	if (count(rows) > 0) return rows;
+	return procRefresh();
 }
 
 proc_name [int] procCycle() {
 	return procEligible(procOwned(), procIncludesNone());
 }
 
-// HOW MANY TURNS THE CYCLE HAS, FROM THE CACHE ALONE AND NEVER FROM KoL.
-//
-// procCycle() above will fetch charsheet.php when the cache is empty,
-// which is right for the gCLI and for a rotation about to happen, and quite
-// wrong for the console -- which asks for the whole of the game's state every
-// three seconds. A page poll must never become a page fetch.
-//
-// SO AN EMPTY CACHE ANSWERS -1, "not known", rather than 0, "nothing to
-// rotate between". The console draws a warning off this and a warning about
-// something unknown is worse than none.
+// Status panels may poll this. Never fetch a sheet just to draw a count.
 int procTurnsCached() {
-	proc_name [int] cached = procUnpack(get_property(PROC_LIST_PREF));
-	if (count(cached) == 0) return -1;
-	return count(procEligible(cached, procIncludesNone()));
+	proc_name [int] rows = procUnpack(get_property(PROC_LIST_PREF));
+	if (count(rows) == 0) return -1;
+	return count(procEligible(rows, procIncludesNone()));
 }
 
-// --- Moving it on --------------------------------------------------------------
-
-// THE SWITCH, AND THEN THE PROOF. KoL answers the POST with the character
-// sheet, so the radio it renders as checked is the switch's own receipt --
-// which is why this reads it rather than taking a 200 for an answer. A page
-// that answers "fine" and did nothing is the failure that looks like success,
-// and a 200 from KoL is not evidence that anything changed.
 proc_switch procSet(int which) {
-	proc_switch out;
-	out.which = -1;
-
 	string page = visit_url("charsheet.php?action=namecgi&whichcgi=" + which
 		+ "&pwd=" + my_hash(), true);
-	if (page == "") {
-		out.why = "KoL said nothing back";
-		return out;
+	proc_name [int] rows = procParse(page);
+	proc_switch result = procReceipt(rows, which);
+	if (result.ok) procRemember(rows);
+	else {
+		// Never retry a POST on this line. Read the actual selection next time.
+		procForget();
+		if (page == "") result.why = "KoL said nothing back";
 	}
-
-	proc_name [int] now = procParse(page);
-	if (count(now) == 0) {
-		out.why = "could not read the proclamation list back";
-		return out;
-	}
-
-	foreach i, row in now {
-		if (!row.active) continue;
-		out.which = row.which;
-		out.name = row.name;
-	}
-	if (out.which != which) {
-		out.why = "asked for " + which + ", KoL kept "
-			+ (out.which < 0 ? "nothing" : out.which.to_string());
-		return out;
-	}
-
-	// THE ANSWER IS ALSO A FRESH CATALOGUE, so the cache is refreshed from it
-	// rather than left to drift. A proclamation bought since the cache was
-	// filled turns up here without anybody asking for a refresh.
-	set_property(PROC_LIST_PREF, procPack(now));
-	set_property(PROC_LAST_PREF, which.to_string());
-	out.ok = true;
-	return out;
-}
-
-// WHERE THE CYCLE STANDS, and what comes after it.
-//
-// OFF THE RECORDED LAST RATHER THAN OFF WHAT IS ACTIVE NOW. Reading the active
-// one would mean a page fetch before every line, and would also hand the cycle
-// to anything else that changes the setting -- the cog itself, another script
-// -- so a host who picked one by hand would find the rotation starting over
-// from wherever they landed. The recorded position is this feature's own.
-int procStep(proc_name [int] cycle, string last) {
-	// FEWER THAN TWO IS NOT A CYCLE. One proclamation owned with None left
-	// out, or a list that could not be read at all, both land here, and in
-	// neither case is there a next one to move to.
-	if (count(cycle) < 2) return -1;
-
-	int at = -1;
-	if (last.is_integer()) {
-		foreach i, row in cycle {
-			if (row.which == last.to_int()) at = i;
-		}
-	}
-	// AN UNKNOWN POSITION STARTS AT THE TOP rather than erroring: a cleared
-	// preference, a first run, a value KoLmafia never stored because nobody
-	// was logged in, or a proclamation dropped from the cycle by the None
-	// setting changing -- all land here, and in every one of them the right
-	// thing is to carry on from the beginning.
-	return cycle[(at + 1) % count(cycle)].which;
+	return result;
 }
 
 int procNextWhich() {
-	return procStep(procCycle(), get_property(PROC_LAST_PREF));
+	return procStep(procCycle());
 }
 
 proc_switch procNext() {
-	proc_switch out;
-	out.which = -1;
-	int next = procNextWhich();
-	if (next < 0) {
-		// NOT AN ERROR. One proclamation owned with None excluded is a cycle of
-		// one, which is a setting the host chose and not a fault to report at
-		// them every time they speak.
-		out.why = count(procOwned()) == 0
-			? "could not read the proclamation list"
-			: "nothing to rotate between";
-		return out;
-	}
+	proc_name [int] owned = procOwned();
+	if (count(owned) == 0) return new proc_switch(false, "could not read the proclamation list", -1);
+	int next = procStep(procEligible(owned, procIncludesNone()));
+	if (next < 0) return new proc_switch(false, "nothing to rotate between", -1);
 	return procSet(next);
 }
 
-// --- Who said it -----------------------------------------------------------------
-
-// THE SENDER ARRIVES AS MARKUP WHEN THE NAME IS DECORATED, which is this
-// feature's own doing and very nearly shipped as a bug in it.
-//
-// KoLmafia hands a chatbot script the sender as KoL wrote it, and KoL writes a
-// decorated name as markup -- `<span data-pname="X"><span class="ncgi1c">X
-// </span></span>` -- so the moment the rotation puts a proclamation ON, the
-// host's own name stops comparing equal to my_name(), procTurn()
-// returns, and the rotation moves exactly once and then never again. A plain
-// name arrives plain, so the first switch works and the second does not, which
-// is the worst shape a bug of this kind can have.
-//
-// data-pname FIRST, because KoL puts the name there in full and it is the one
-// place that cannot have been broken up by the decoration. The fallback strips
-// tags without putting anything in their place: the colouring falls BETWEEN
-// letters -- `<span class="ncgi1c">C<i></i></span>OWLick` is one name, not two
-// -- so replacing a tag with a space would make "C OWLick" of it.
+// Decorations can split a name between letters. Prefer KoL's intact name.
 string procPlain(string sender) {
 	if (!sender.contains_text("<")) return sender;
-	matcher named = create_matcher("data-pname=\"([^\"]*)\"", sender);
-	if (named.find()) return named.group(1);
+	matcher named = create_matcher("(?i)\\sdata-pname\\s*=\\s*([\"'])(.*?)\\1", sender);
+	if (named.find()) return named.group(2);
 	return create_matcher("<[^>]*>", sender).replace_all("");
 }
 
-// --- The turn taken after each line the host says -------------------------------
+boolean procIsSelf(string sender, string player) {
+	return player != "" && procPlain(sender).to_lower_case() == player.to_lower_case();
+}
 
-// WHAT A TRIGGER CALLS, and the only thing it needs to call. Whatever notices
-// that you spoke -- a chatbot KoLmafia hands your own lines to, or the chat
-// page itself -- calls this with the sender it saw and nothing else.
-//
-// AFTER THE LINE, NOT BEFORE IT, which is the one compromise in this feature
-// and is worth stating where someone will read it. There is no hook on a chat
-// send: RelayRequest.run() answers a chat request and returns before it would
-// consider a relay override, so nothing can choose a proclamation and then
-// speak. What this does instead is move the setting on once a line has gone,
-// so the NEXT one differs -- which looks the same in a room (no two
-// consecutive lines alike) and is not the same thing (the first line after
-// switching the feature on wears whatever was already set).
-//
-// NOTHING HERE BOUNDS THE POST RATE, and that is worth knowing before adding a
-// trigger. This fires once per line the host says, so the ceiling is however
-// fast those arrive -- slow for somebody typing, not slow for anything
-// scripted. A trigger that can fire quickly wants a gap of its own; there is
-// none here to rely on.
-//
-// A BOT'S OWN LINES COUNT AS THE HOST'S, and this is the shape that surprises
-// people. KoLmafia cannot tell a line a script sent from one the host typed:
-// ChatManager.processMessage hands every public-channel message to the chatbot
-// with no own-sender filter, and a sent line comes back through the poll like
-// any other. So a chat handler that also announces things rotates on its own
-// announcements -- several per event, across however many channels it says them
-// in. That is accepted deliberately rather than worked around, because the
-// alternative is this file second-guessing which of the host's lines were
-// really theirs. Decided 2026-12-21.
-//
-// AND IT NEVER REPORTS A FAILURE AT THE HOST. A proclamation that did not move
-// is worth nothing to somebody mid-conversation, and this runs on the chat
-// script's own queue where a printed line would arrive detached from anything
-// they did. The gCLI's `proc next` is where a reason is wanted, and it gives
-// one.
+// Chat reports a line after it was sent. Failures stay quiet here. Use
+// 'proc next' in the CLI to see the reason a switch didn't take.
 void procTurn(string sender) {
-	// The switch first, so a host who never turns this on pays one preference
-	// read and nothing else: this sits on a trigger that fires for every line
-	// of chat, and most installs will have it off.
-	if (!procOn()) return;
-	if (sender == "" || my_name() == "") return;
-	if (procPlain(sender).to_lower_case() != my_name().to_lower_case()) return;
+	if (!procOn() || !procIsSelf(sender, my_name())) return;
 	procNext();
 }
