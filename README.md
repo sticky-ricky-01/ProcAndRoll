@@ -1,4 +1,44 @@
-# ProcAndRoll
+# ProcAndRoll for browser chat
+
+[**Install ProcAndRoll.user.js**](https://raw.githubusercontent.com/sticky-ricky-01/ProcAndRoll/userscript/ProcAndRoll.user.js) · [View the source](./ProcAndRoll.user.js)
+
+Rotate your Kingdom of Loathing name proclamation after each confirmed channel
+message or emote. This branch includes a standalone userscript for browser
+chat. It works independently of KoLmafia.
+
+1. If you already run the KoLmafia rotator, enter `proc off` in the gCLI and reload chat. Use one rotator at a time.
+2. Open the install link with Tampermonkey enabled and review the script. If you see source text, copy it into a new userscript and save it.
+3. Open or reload **tabbed chat**. When the green Ready notice appears, type `/proc on` in the chat box.
+
+Your first line keeps your current proclamation. The script checks the sender
+and message ID, then switches to the next choice on your character sheet.
+Give the switch a moment before sending another line. Private messages and
+command output do not count.
+
+## Browser chat commands
+
+| Type in chat | What happens |
+| --- | --- |
+| `/proc` | Toggle automatic rotation. |
+| `/proc on` | Read your character sheet and start or resync rotation. |
+| `/proc off` | Stop and clear pending turns. A switch already sent may finish. |
+| `/proc next` | Switch once, even while rotation is off. |
+| `/proc status` | Show rotation status and the cached selection when available. |
+| `/proc plain auto` | Include the plain name only when you have fewer than two decorations. This is the default. |
+| `/proc plain on` or `/proc plain off` | Always include or exclude the plain name. |
+| `/proc help` | Show the command list. |
+
+Rotation starts off each time chat loads. Use one chat pane. If a switch
+cannot be confirmed, rotation stops without retrying it. Check the cog on
+your character sheet and type `/proc on` to start again.
+
+Classic chat requires a channel label and sender link in the send confirmation.
+The script also supports local relay chat on `127.0.0.1` or `localhost`.
+The test suite used simulated replies. Live KoL and Greasemonkey compatibility
+are unverified.
+
+<details>
+<summary>KoLmafia installation and development notes from main</summary>
 
 Rotates your Kingdom of Loathing **name proclamation** as you speak, so a
 conversation does not go by with every line of yours wearing the same one.
@@ -187,3 +227,5 @@ The wiki has nothing on proclamations at all, so everything in
 No player names, no chat or game history, nothing read off a live install, and
 no other repository named — not in the code, the tests, the fixtures, the
 documentation or a commit message. Test fixtures use invented names.
+
+</details>
