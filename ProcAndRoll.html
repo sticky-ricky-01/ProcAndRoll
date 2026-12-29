@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proc &amp; Roll • KoL chat macro</title>
+<style>
+:root{color-scheme:light;--ink:#191916;--deep:#14584e;--paper:#fffef9;--leaf:#d9f6ac}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(13px,4vw,50px) 12px;background:#f1efe5;color:var(--ink);font:16px/1.48 system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:clamp(20px,5vw,50px);background:var(--paper);border:2px solid var(--ink);box-shadow:5px 5px var(--ink)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tag{font:700 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--deep)}
+h1,h2{font-family:Georgia,serif;margin:0;line-height:1.1}
+h1{font-size:clamp(40px,8.5vw,72px);letter-spacing:-.06em;margin:5px 0}
+h1 span{font-style:italic;color:var(--deep)}
+h2{font-size:26px;letter-spacing:-.03em;margin:26px 0 10px}
+p{margin:10px 0}
+svg{width:20%;height:auto;flex-shrink:0}
+.steps{margin:22px 0;border-top:2px solid;border-bottom:2px solid;padding:18px 0}
+.step{display:grid;grid-template-columns:26px auto;gap:10px}
+.step>strong{display:block;background:var(--ink);color:var(--paper);border-radius:50%;height:26px;line-height:26px;text-align:center;font-size:14px}
+.actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0 20px 36px}
+#bookmark{color:var(--ink);text-decoration:none;font-weight:800;font-size:19px;background:var(--leaf);padding:12px 20px;cursor:grab;border:2px solid;box-shadow:3px 3px}
+#bookmark:hover{background:#cef198}#bookmark:active{cursor:grabbing}
+button,summary{font:600 14px system-ui;color:var(--deep);background:none;cursor:pointer;border:0;text-decoration:underline;text-underline-offset:3px}
+button{padding:5px 0}
+summary{text-decoration:none}
+code{font:600 .95em ui-monospace,monospace;color:var(--deep);white-space:nowrap}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(154px,34%) 1fr;border-bottom:1px solid #d8d6cb;padding:9px 0;gap:10px}
+dd{margin:0}
+details{margin-top:18px}details,p.foot,#tip{font-size:14px;color:#474741}
+#tip:empty{display:none}
+textarea{width:100%;height:230px;font:13px/1.5 ui-monospace,monospace;margin-top:10px;background:#fcfaf2;padding:8px}
+textarea#fallback{height:64px}
+:focus-visible{outline:3px solid #86670a;outline-offset:4px}
+@media(max-width:510px){dl div{grid-template-columns:1fr;gap:4px}.tag{font-size:10px}.actions{gap:10px;margin-left:36px}body{font-size:15px}svg{width:18%}}
+</style>
+<main>
+<header><div><div class="tag">Kingdom of Loathing · browser chat</div><h1>Proc <span>&amp;</span> Roll</h1></div>
+<svg viewBox="0 0 140 103" aria-hidden="true" stroke="#191916" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path fill="#d9f6ac" d="M7 16 Q9 8 20 8 L95 6 Q104 7 104 18 L103 50 Q101 60 93 60 L43 62 L22 77 L24 61 L16 60 Q6 57 7 48Z"/>
+<path d="M22 26 L84 24M23 41 L64 40"/>
+<g transform="rotate(13 95 70)"><rect fill="#fffef9" x="67" y="42" rx="7" width="55" height="53"/>
+<path stroke-width="6" d="M80 54h.3M108 55h.3M94 68h.3M80 81h.3M108 81h.3"/></g>
+<path d="M115 29l6-14m3 20 11-5M52 81l-9 7m15-1-3 10"/></svg></header>
+<p>Change your name proclamation after each confirmed channel message or emote. This bookmark works in browser chat without KoLmafia or an extension.</p>
+<p class="foot">Already using ProcAndRoll? Turn off the Tampermonkey script or run <code>proc off</code> in KoLmafia’s gCLI, then reload chat. Use one rotator at a time.</p>
+<div class="steps">
+<div class="step"><strong>1</strong><div><b>Drag the green button</b> onto your bookmarks bar. If the bar is hidden in Thorium or Chrome, press <b>Ctrl + Shift + B</b> to show it.</div></div>
+<div class="actions"><a id="bookmark" draggable="true" href="javascript:void%20(function%20installProcAndRoll(bookmark)%20%7B%0A%22use%20strict%22%3B%0Aconst%20here%20=%20location%3B%0Aconst%20site%20=%20here.protocol%20===%20%22https:%22%20%26%26%20/(%5E%7C%5C.)kingdomofloathing%5C.com%24/i.test(here.hostname)%3B%0Aconst%20relay%20=%20[%22localhost%22,%20%22127.0.0.1%22].includes(here.hostname)%20%26%26%20/%5Ehttps%3F:%24/.test(here.protocol)%3B%0Aconst%20missing%20=%20()%20=%3E%20%7B%20if%20(bookmark)%20alert(%22Open%20KoL%20and%20enter%20browser%20chat%20first.%20Then%20click%20Proc%20%26%20Roll.%22)%3B%20%7D%3B%0Aif%20(!site%20%26%26%20!relay)%20return%20missing()%3B%0A%0Alet%20w%3B%0Afor%20(const%20frame%20of%20[window,%20window.frames.chatpane,%20...Array.from(window.frames)])%20%7B%0Atry%20%7B%0Aif%20(frame%20%26%26%20frame.location.origin%20===%20here.origin%20%26%26%20/%5E%5C/[ml]chat%5C.php%24/.test(frame.location.pathname))%20%7B%0Aw%20=%20frame%3B%0Abreak%3B%0A%7D%0A%7D%20catch%20%7B%20/*%20Skip%20unrelated%20frames.%20*/%20%7D%0A%7D%0Aif%20(!w)%20return%20missing()%3B%0Aconst%20doc%20=%20w.document%3B%0Aconst%20key%20=%20Symbol.for(%22proc-and-roll.chat.v1%22)%3B%0Aif%20(typeof%20doc[key]%20===%20%22function%22)%20%7B%0Aif%20(bookmark)%20doc[key](%22toggle%22)%3B%0Areturn%3B%0A%7D%0Aconst%20graf%20=%20()%20=%3E%20doc.querySelector(%27input[name=%22graf%22],%20textarea[name=%22graf%22],%20%23graf%27)%3B%0Aif%20(!graf())%20return%20missing()%3B%0Aconst%20request%20=%20w.fetch.bind(w)%3B%0Aconst%20sheet%20=%20here.origin%20+%20%22/charsheet.php%22%3B%0Aconst%20player%20=%20()%20=%3E%20String(w.playerid%20%7C%7C%20doc.querySelector(%27input[name=%22playerid%22]%27)%3F.value%20%7C%7C%20%22%22)%3B%0Aconst%20token%20=%20()%20=%3E%20w.pwdhash%20%7C%7C%20doc.querySelector(%27input[name=%22pwd%22]%27)%3F.value%3B%0Alet%20enabled%20=%20false,%20mode%20=%20%22auto%22,%20epoch%20=%200,%20owner%20=%20%22%22,%20catalog%20=%20null,%20busy%20=%20false%3B%0Alet%20waiting%20=%200,%20lastPost%20=%200,%20sawChat%20=%20false,%20lastId%20=%200n%3B%0Alet%20banner,%20fade%3B%0A%0Afunction%20note(message,%20warn%20=%20false)%20%7B%0Aif%20(!banner%3F.isConnected)%20%7B%0Abanner%20=%20doc.createElement(%22div%22)%3B%0Abanner.setAttribute(%22role%22,%20%22status%22)%3B%0Abanner.id%20=%20%22proc-and-roll-note%22%3B%0Abanner.style.cssText%20=%20%22position:fixed%3Btop:30px%3Bleft:6px%3Bright:6px%3Bz-index:2147483647%3B%22%20+%0A%22box-sizing:border-box%3Bpadding:8px%2010px%3Bborder:1px%20solid%20%23161616%3Bborder-radius:5px%3B%22%20+%0A%22font:13px/1.35%20system-ui,sans-serif%3Btext-align:left%3Bcolor:white%3Bpointer-events:none%3B%22%20+%0A%22overflow-wrap:anywhere%3Bbox-shadow:0%202px%208px%20%230003%22%3B%0Adoc.body.appendChild(banner)%3B%0A%7D%0Abanner.style.background%20=%20warn%20%3F%20%22%23912b21%22%20:%20%22%23153e39%22%3B%0Abanner.textContent%20=%20%22Proc%20%26%20Roll%20%C2%B7%20%22%20+%20message%3B%0Aw.clearTimeout(fade)%3B%0Afade%20=%20w.setTimeout(()%20=%3E%20banner.remove(),%20warn%20%3F%209500%20:%204500)%3B%0A%7D%0A%0Afunction%20readSheet(html)%20%7B%0Aconst%20box%20=%20doc.createElement(%22template%22)%3B%0Abox.innerHTML%20=%20html%3B%0Aconst%20root%20=%20box.content,%20rows%20=%20[],%20seen%20=%20new%20Set()%3B%0Afor%20(const%20input%20of%20root.querySelectorAll(%27input[name=%22whichcgi%22]%27))%20%7B%0Aconst%20id%20=%20input.value%3B%0Aif%20(input.type%20!==%20%22radio%22%20%7C%7C%20!/%5E(0%7C[1-9]%5Cd*)%24/.test(id)%20%7C%7C%0Ainput.id%20!==%20%22ncgi%22%20+%20id%20%7C%7C%20seen.has(id))%20throw%20Error(%22Unexpected%20proclamation%20list.%22)%3B%0Aseen.add(id)%3B%0Aconst%20labels%20=%20root.querySelectorAll(%27label[for=%22ncgi%27%20+%20id%20+%20%27%22]%27)%3B%0Aconst%20small%20=%20labels.length%20===%201%20%26%26%20labels[0].querySelector(%22small%22)%3B%0Aconst%20plain%20=%20small%20%26%26%20/%5Enone%24/i.test(small.textContent.trim())%3B%0Aconst%20name%20=%20plain%20%3F%20%22None%22%20:%20small%20%26%26%20small.querySelector(%22b%22)%3F.textContent.trim()%3B%0Aif%20(!name)%20throw%20Error(%22Cannot%20identify%20a%20proclamation.%22)%3B%0Arows.push(%7B%20id,%20plain,%20name,%20active:%20input.hasAttribute(%22checked%22)%20%7D)%3B%0A%7D%0Aconst%20selected%20=%20rows.filter(row%20=%3E%20row.active)%3B%0Aif%20(selected.length%20!==%201)%20throw%20Error(%22Cannot%20confirm%20the%20selection.%20Check%20the%20cog%20on%20your%20character%20sheet.%22)%3B%0Areturn%20%7B%20rows,%20current:%20selected[0]%20%7D%3B%0A%7D%0A%0Afunction%20choices(list)%20%7B%0Aconst%20decorated%20=%20list.rows.filter(row%20=%3E%20!row.plain)%3B%0Areturn%20mode%20===%20%22on%22%20%7C%7C%20(mode%20===%20%22auto%22%20%26%26%20decorated.length%20%3C%202)%20%3F%20list.rows%20:%20decorated%3B%0A%7D%0A%0Afunction%20checkSession()%20%7B%0Aif%20(w.procAndRollActive)%20throw%20Error(%22Mafia%20rotation%20is%20loaded.%20Run%20proc%20off%20in%20gCLI%20and%20reload%20chat%20first.%22)%3B%0Aif%20(!/%5E[1-9]%5Cd*%24/.test(owner)%20%7C%7C%20owner%20!==%20player()%20%7C%7C%20!token())%20%7B%0Athrow%20Error(%22Cannot%20identify%20this%20KoL%20session.%20Reopen%20chat%20and%20try%20again.%22)%3B%0A%7D%0A%7D%0A%0Aasync%20function%20loadSheet(target)%20%7B%0AcheckSession()%3B%0Aconst%20options%20=%20%7B%20mode:%20%22same-origin%22,%20credentials:%20%22same-origin%22,%20redirect:%20%22error%22,%20cache:%20%22no-store%22%20%7D%3B%0Aif%20(target)%20%7B%0Aoptions.method%20=%20%22POST%22%3B%0Aoptions.body%20=%20new%20URLSearchParams(%7B%20action:%20%22namecgi%22,%20whichcgi:%20target.id,%20pwd:%20token()%20%7D)%3B%0A%7D%0Aconst%20abort%20=%20new%20AbortController()%3B%0Aconst%20timer%20=%20w.setTimeout(()%20=%3E%20abort.abort(),%2012000)%3B%0Alet%20html%3B%0Atry%20%7B%0Aconst%20response%20=%20await%20request(sheet,%20%7B%20...options,%20signal:%20abort.signal%20%7D)%3B%0Aif%20(!response.ok)%20throw%20Error()%3B%0Ahtml%20=%20await%20response.text()%3B%0A%7D%20catch%20%7B%0Athrow%20Error(target%20%3F%20%22Switch%20unconfirmed.%20Check%20your%20sheet%20before%20restarting.%22%20:%20%22Cannot%20load%20your%20character%20sheet.%22)%3B%0A%7D%20finally%20%7B%20w.clearTimeout(timer)%3B%20%7D%0AcheckSession()%3B%0Aconst%20result%20=%20readSheet(html)%3B%0Aif%20(target%20%26%26%20result.current.id%20!==%20target.id)%20throw%20Error(%22KoL%20kept%20%22%20+%20result.current.name%20+%20%22.%20No%20retry%20sent.%22)%3B%0Areturn%20result%3B%0A%7D%0A%0Afunction%20status()%20%7B%0Aconst%20count%20=%20catalog%20%3F%20choices(catalog).length%20:%200%3B%0Anote((enabled%20%3F%20%22ON%22%20:%20%22OFF%22)%20+%20(busy%20%3F%20%22%20%C2%B7%20working%22%20:%20%22%22)%20+%0A(catalog%20%3F%20%22%20%C2%B7%20%22%20+%20catalog.current.name%20+%20%22%20%C2%B7%20%22%20+%20count%20+%20%22%20choices%22%20:%20%22%22)%20+%0A%22%20%C2%B7%20plain%20%22%20+%20mode%20+%20%22%20%C2%B7%20/proc%20help%22)%3B%0A%7D%0Afunction%20stop()%20%7B%0Aenabled%20=%20false%3B%0Awaiting%20=%200%3B%0Acatalog%20=%20null%3B%0Aepoch++%3B%0A%7D%0Afunction%20failed(error)%20%7B%0Astop()%3B%0Anote(%22OFF%20%C2%B7%20%22%20+%20error.message,%20true)%3B%0A%7D%0Afunction%20needCycle(list)%20%7B%0Aconst%20cycle%20=%20choices(list)%3B%0Aif%20(cycle.length%20%3C%202)%20throw%20Error(%22Need%20two%20choices.%20With%20one%20proclamation,%20try%20/proc%20plain%20on.%22)%3B%0Areturn%20cycle%3B%0A%7D%0A%0Aasync%20function%20drain(manual%20=%20false)%20%7B%0Aif%20(busy)%20return%3B%0Abusy%20=%20true%3B%0Aconst%20run%20=%20epoch%3B%0Atry%20%7B%0Aif%20(manual)%20catalog%20=%20await%20loadSheet()%3B%0Awhile%20(run%20===%20epoch%20%26%26%20(manual%20%7C%7C%20(enabled%20%26%26%20waiting)))%20%7B%0Aif%20(!manual)%20waiting--%3B%0Aconst%20list%20=%20needCycle(catalog)%3B%0Aconst%20next%20=%20list[(list.findIndex(row%20=%3E%20row.active)%20+%201)%20%25%20list.length]%3B%0Aconst%20pause%20=%20650%20-%20(Date.now()%20-%20lastPost)%3B%0Aif%20(pause%20%3E%200)%20await%20new%20Promise(resolve%20=%3E%20w.setTimeout(resolve,%20pause))%3B%0Aif%20(run%20!==%20epoch)%20break%3B%0AlastPost%20=%20Date.now()%3B%0Aconst%20result%20=%20await%20loadSheet(next)%3B%0Aif%20(run%20!==%20epoch)%20break%3B%0Acatalog%20=%20result%3B%0Aif%20(manual)%20note(%22Selected%20%22%20+%20result.current.name%20+%20%22%20%C2%B7%20rotation%20%22%20+%20(enabled%20%3F%20%22on%22%20:%20%22off%22))%3B%0Amanual%20=%20false%3B%0A%7D%0A%7D%20catch%20(error)%20%7B%0Aif%20(run%20===%20epoch)%20failed(error)%3B%0A%7D%20finally%20%7B%20busy%20=%20false%3B%20%7D%0A%7D%0A%0Afunction%20queueTurn()%20%7B%0Aif%20(!enabled)%20return%3B%0Aif%20(waiting%20%3E=%2010)%20return%20failed(Error(%22Too%20many%20queued%20lines.%20Use%20/proc%20on%20to%20resync.%22))%3B%0Awaiting++%3B%0Avoid%20drain()%3B%0A%7D%0A%0Aasync%20function%20command(arg)%20%7B%0Aif%20(arg%20===%20%22toggle%22%20%7C%7C%20!arg)%20arg%20=%20enabled%20%3F%20%22off%22%20:%20%22on%22%3B%0Aif%20(arg%20===%20%22off%22)%20%7B%0Astop()%3B%0Areturn%20note(%22OFF%20%C2%B7%20queue%20cleared%22%20+%20(busy%20%3F%20%22%20%C2%B7%20a%20request%20already%20sent%20may%20finish%22%20:%20%22%22))%3B%0A%7D%0Aif%20(arg%20===%20%22status%22)%20return%20status()%3B%0Aif%20(arg%20===%20%22help%22)%20return%20note(%22/proc%20on%20or%20off%20%C2%B7%20/proc%20next%20%C2%B7%20/proc%20status%20%C2%B7%20/proc%20plain%20on,%20off%20or%20auto%22)%3B%0Aif%20(busy)%20return%20note(%22A%20request%20is%20in%20progress.%20Try%20again%20in%20a%20moment.%22)%3B%0Aif%20(/%5Eplain%20(on%7Coff%7Cauto)%24/.test(arg))%20%7B%0Amode%20=%20arg.split(%22%20%22)[1]%3B%0Aif%20(enabled%20%26%26%20choices(catalog).length%20%3C%202)%20return%20failed(Error(%22Too%20few%20choices.%20Try%20/proc%20plain%20auto.%22))%3B%0Areturn%20status()%3B%0A%7D%0Aif%20(![%22on%22,%20%22next%22].includes(arg))%20return%20note(%22Unknown%20command.%20Type%20/proc%20help.%22)%3B%0Aif%20(enabled%20%26%26%20owner%20!==%20player())%20return%20failed(Error(%22Player%20changed.%20Reopen%20chat.%22))%3B%0Aowner%20=%20player()%3B%0Aif%20(arg%20===%20%22next%22)%20return%20drain(true)%3B%0Astop()%3B%0Abusy%20=%20true%3B%0Aconst%20run%20=%20epoch%3B%0Anote(%22Reading%20your%20proclamation%20list%E2%80%A6%22)%3B%0Atry%20%7B%0Aconst%20result%20=%20await%20loadSheet()%3B%0Aif%20(run%20!==%20epoch)%20return%3B%0AneedCycle(result)%3B%0Acatalog%20=%20result%3B%0Aenabled%20=%20true%3B%0Abusy%20=%20false%3B%0Astatus()%3B%0A%7D%20catch%20(error)%20%7B%0Aif%20(run%20===%20epoch)%20failed(error)%3B%0A%7D%20finally%20%7B%20busy%20=%20false%3B%20%7D%0A%7D%0A%0Afunction%20localCommand(event)%20%7B%0Aconst%20input%20=%20graf()%3B%0Aif%20(!input%20%7C%7C%20event.isComposing)%20return%3B%0Aif%20(event.type%20===%20%22keydown%22%20%26%26%20(event.key%20!==%20%22Enter%22%20%7C%7C%20event.target%20!==%20input))%20return%3B%0Aif%20(event.type%20===%20%22submit%22%20%26%26%20event.target%20!==%20input.form)%20return%3B%0Aif%20(event.type%20===%20%22click%22)%20%7B%0Aconst%20button%20=%20event.target.closest%3F.(%27input[type=%22submit%22],input[type=%22button%22],button%27)%3B%0Aif%20(!button%20%7C%7C%20!input.form%20%7C%7C%20button.form%20!==%20input.form)%20return%3B%0A%7D%0Aconst%20match%20=%20/%5E%5C/proc(%3F:%5Cs+([%5Cs%5CS]*))%3F%24/i.exec(input.value.trim())%3B%0Aif%20(!match)%20return%3B%0Aevent.preventDefault()%3B%0Aevent.stopImmediatePropagation()%3B%0Ainput.value%20=%20%22%22%3B%0Ainput.focus()%3B%0Avoid%20command((match[1]%20%7C%7C%20%22%22).toLowerCase().replace(/%5Cs+/g,%20%22%20%22))%3B%0A%7D%0A%0Afunction%20classic(html)%20%7B%0Afor%20(const%20line%20of%20html.split(/%3Cbr%5Cs*%5C/%3F%3E/i))%20%7B%0Aconst%20link%20=%20/%3Ca%5Cb([%5E%3E]*)%3E/i.exec(line)%3B%0Aif%20(!link)%20continue%3B%0Aconst%20before%20=%20line.slice(0,%20link.index)%3B%0Aconst%20label%20=%20before.replace(/%3C%5C/%3F(%3F:b%7Ci%7Cfont%7Cspan)%5Cb[%5E%3E]*%3E/gi,%20%22%22).trim()%3B%0Aconst%20id%20=%20/%5Cshref%5Cs*=%5Cs*[%22%27]%3F%5C/%3Fshowplayer%5C.php%5C%3Fwho=(%5Cd+)(%3F=[%22%27%5Cs%26]%7C%24)/i.exec(link[1])%3B%0Aif%20(/%5E%5C[[a-z][%5Cw-]*%5C]%24/i.test(label)%20%26%26%20/%3Cb%5Cb/i.test(before)%20%26%26%20id%3F.[1]%20===%20owner)%20queueTurn()%3B%0A%7D%0A%7D%0A%0Afunction%20chatURL(raw)%20%7B%0Aif%20(!raw)%20return%3B%0Aconst%20url%20=%20new%20URL(raw,%20w.location.href)%3B%0Aif%20(url.origin%20===%20here.origin%20%26%26%20/%5E%5C/(submitnewchat%7Cnewchatmessages)%5C.php%24/.test(url.pathname))%20return%20url%3B%0A%7D%0A%0Afunction%20observe(url,%20data,%20run)%20%7B%0Aconst%20submit%20=%20url.pathname%20===%20%22/submitnewchat.php%22%3B%0Aconst%20history%20=%20!submit%20%26%26%20(!sawChat%20%7C%7C%20url.searchParams.get(%22lasttime%22)%20===%20%220%22)%3B%0AsawChat%20=%20true%3B%0Aif%20(typeof%20data%20===%20%22string%22)%20%7B%0Aif%20(!data.trimStart().startsWith(%22%7B%22))%20%7B%0Aif%20(enabled%20%26%26%20run%20===%20epoch%20%26%26%20submit%20%26%26%20w.location.pathname%20===%20%22/lchat.php%22)%20classic(data)%3B%0Areturn%3B%0A%7D%0Adata%20=%20JSON.parse(data)%3B%0A%7D%0Aif%20(!Array.isArray(data%3F.msgs))%20return%3B%0Aconst%20items%20=%20data.msgs.filter(m%20=%3E%20m%3F.type%20===%20%22public%22%20%26%26%20/%5E[1-9]%5Cd%7B0,19%7D%24/.test(m.mid)%20%26%26%0A/%5E%5C/%3F[a-z][%5Cw-]*%24/i.test(m.channel%20%7C%7C%20%22%22)%20%26%26%20/%5E[01]%24/.test(m.format%20%3F%3F%200)%20%26%26%0AString(m.who%3F.id)%20===%20player()).sort((a,%20b)%20=%3E%20BigInt(a.mid)%20%3C%20BigInt(b.mid)%20%3F%20-1%20:%201)%3B%0Afor%20(const%20line%20of%20items)%20%7B%0Aconst%20id%20=%20BigInt(line.mid)%3B%0Aif%20(id%20%3C=%20lastId)%20continue%3B%0AlastId%20=%20id%3B%0Aif%20(enabled%20%26%26%20run%20===%20epoch%20%26%26%20!history%20%26%26%20!Number(line.notnew))%20queueTurn()%3B%0A%7D%0A%7D%0A%0Aconst%20nativeSend%20=%20w.XMLHttpRequest.prototype.send%3B%0Aw.XMLHttpRequest.prototype.send%20=%20function%20(...args)%20%7B%0Aconst%20run%20=%20enabled%20%3F%20epoch%20:%20-1%3B%0Athis.addEventListener(%22loadend%22,%20()%20=%3E%20%7B%0Atry%20%7B%0Aconst%20url%20=%20chatURL(this.responseURL)%3B%0Aif%20(url%20%26%26%20this.status%20===%20200)%20observe(url,%20this.response,%20run)%3B%0A%7D%20catch%20%7B%20/*%20Leave%20malformed%20chat%20responses%20alone.%20*/%20%7D%0A%7D,%20%7B%20once:%20true%20%7D)%3B%0Areturn%20nativeSend.apply(this,%20args)%3B%0A%7D%3B%0Aw.fetch%20=%20function%20(...args)%20%7B%0Aconst%20pending%20=%20request(...args)%3B%0Aconst%20run%20=%20enabled%20%3F%20epoch%20:%20-1%3B%0Apending.then(response%20=%3E%20%7B%0Aconst%20url%20=%20chatURL(response.url)%3B%0Aif%20(url%20%26%26%20response.ok)%20return%20response.clone().text().then(body%20=%3E%20observe(url,%20body,%20run))%3B%0A%7D).catch(()%20=%3E%20%7B%7D)%3B%0Areturn%20pending%3B%0A%7D%3B%0Afor%20(const%20type%20of%20[%22keydown%22,%20%22submit%22,%20%22click%22])%20w.addEventListener(type,%20localCommand,%20true)%3B%0Adoc[key]%20=%20command%3B%0Aif%20(bookmark)%20void%20command(%22on%22)%3B%0Aelse%20note(%22Ready%20%C2%B7%20type%20/proc%20on%20to%20start%22)%3B%0A%7D)(true)%3B"><span aria-hidden="true">⠿&nbsp; </span>Proc &amp; Roll</a><button id="copy">Copy bookmark URL</button></div>
+<p id="tip" role="status"></p><textarea id="fallback" hidden readonly aria-label="Bookmark URL"></textarea>
+<div class="step"><strong>2</strong><div>Open KoL’s <b>tabbed chat</b>. With the game tab selected, click <b>Proc &amp; Roll</b> on the bookmarks bar. The green <b>ON</b> notice means rotation has started.</div></div>
+</div>
+<p>Your first line keeps your current name. Give the switch a moment before sending the next one. Click the bookmark again to stop. After a chat reload, click it once to restart.</p>
+<h2>Commands in chat</h2>
+<dl>
+<div><dt><code>/proc</code></dt><dd>Toggle rotation. Clicking the bookmark again does the same.</dd></div>
+<div><dt><code>/proc on</code> · <code>/proc off</code></dt><dd>Start or resync from your sheet, or stop and clear queued turns.</dd></div>
+<div><dt><code>/proc next</code></dt><dd>Switch once, even while automatic rotation is off.</dd></div>
+<div><dt><code>/proc status</code></dt><dd>See the current selection and number of choices.</dd></div>
+<div><dt><code>/proc plain auto</code></dt><dd>Include your plain name only if you own fewer than two decorations. Use <code>/proc plain on</code> or <code>/proc plain off</code> to override.</dd></div>
+<div><dt><code>/proc help</code></dt><dd>Show the command list.</dd></div>
+</dl>
+<p class="foot">Use a single chat pane. The commands stay in your browser. No chat text or session details are saved.</p>
+<p class="foot">Prefer an extension? See <a href="https://github.com/sticky-ricky-01/ProcAndRoll/tree/userscript#option-2-tampermonkey">Option 2 on GitHub for Tampermonkey setup</a>.</p>
+<details><summary>Timing, classic chat and troubleshooting</summary>
+<p>Tabbed chat checks the player and message IDs in KoL’s responses. Clan and public lines count. Private messages and command output do not. Classic chat needs a labeled channel and sender link in the send confirmation. Try tabbed chat if classic lines do not trigger a switch.</p>
+<p>Rapid posts can share a proclamation. Switches run one at a time. An unconfirmed switch pauses rotation without retrying. Check your character sheet and use <code>/proc on</code> to resync. Stopping cannot undo a request already sent.</p>
+<p>If dragging is unavailable, copy the bookmark URL, create a browser bookmark named Proc &amp; Roll and paste into its URL field. Open this file locally if your preview blocks bookmark links. The bookmark only runs in KoL browser chat or a local relay at localhost or 127.0.0.1.</p></details>
+<details><summary>View the bookmark source</summary><textarea readonly spellcheck="false" aria-label="Bookmark source">(function installProcAndRoll(bookmark) {
+&quot;use strict&quot;;
+const here = location;
+const site = here.protocol === &quot;https:&quot; &amp;&amp; /(^|\.)kingdomofloathing\.com$/i.test(here.hostname);
+const relay = [&quot;localhost&quot;, &quot;127.0.0.1&quot;].includes(here.hostname) &amp;&amp; /^https?:$/.test(here.protocol);
+const missing = () =&gt; { if (bookmark) alert(&quot;Open KoL and enter browser chat first. Then click Proc &amp; Roll.&quot;); };
+if (!site &amp;&amp; !relay) return missing();
+
+let w;
+for (const frame of [window, window.frames.chatpane, ...Array.from(window.frames)]) {
+try {
+if (frame &amp;&amp; frame.location.origin === here.origin &amp;&amp; /^\/[ml]chat\.php$/.test(frame.location.pathname)) {
+w = frame;
+break;
+}
+} catch { /* Skip unrelated frames. */ }
+}
+if (!w) return missing();
+const doc = w.document;
+const key = Symbol.for(&quot;proc-and-roll.chat.v1&quot;);
+if (typeof doc[key] === &quot;function&quot;) {
+if (bookmark) doc[key](&quot;toggle&quot;);
+return;
+}
+const graf = () =&gt; doc.querySelector(&#x27;input[name=&quot;graf&quot;], textarea[name=&quot;graf&quot;], #graf&#x27;);
+if (!graf()) return missing();
+const request = w.fetch.bind(w);
+const sheet = here.origin + &quot;/charsheet.php&quot;;
+const player = () =&gt; String(w.playerid || doc.querySelector(&#x27;input[name=&quot;playerid&quot;]&#x27;)?.value || &quot;&quot;);
+const token = () =&gt; w.pwdhash || doc.querySelector(&#x27;input[name=&quot;pwd&quot;]&#x27;)?.value;
+let enabled = false, mode = &quot;auto&quot;, epoch = 0, owner = &quot;&quot;, catalog = null, busy = false;
+let waiting = 0, lastPost = 0, sawChat = false, lastId = 0n;
+let banner, fade;
+
+function note(message, warn = false) {
+if (!banner?.isConnected) {
+banner = doc.createElement(&quot;div&quot;);
+banner.setAttribute(&quot;role&quot;, &quot;status&quot;);
+banner.id = &quot;proc-and-roll-note&quot;;
+banner.style.cssText = &quot;position:fixed;top:30px;left:6px;right:6px;z-index:2147483647;&quot; +
+&quot;box-sizing:border-box;padding:8px 10px;border:1px solid #161616;border-radius:5px;&quot; +
+&quot;font:13px/1.35 system-ui,sans-serif;text-align:left;color:white;pointer-events:none;&quot; +
+&quot;overflow-wrap:anywhere;box-shadow:0 2px 8px #0003&quot;;
+doc.body.appendChild(banner);
+}
+banner.style.background = warn ? &quot;#912b21&quot; : &quot;#153e39&quot;;
+banner.textContent = &quot;Proc &amp; Roll · &quot; + message;
+w.clearTimeout(fade);
+fade = w.setTimeout(() =&gt; banner.remove(), warn ? 9500 : 4500);
+}
+
+function readSheet(html) {
+const box = doc.createElement(&quot;template&quot;);
+box.innerHTML = html;
+const root = box.content, rows = [], seen = new Set();
+for (const input of root.querySelectorAll(&#x27;input[name=&quot;whichcgi&quot;]&#x27;)) {
+const id = input.value;
+if (input.type !== &quot;radio&quot; || !/^(0|[1-9]\d*)$/.test(id) ||
+input.id !== &quot;ncgi&quot; + id || seen.has(id)) throw Error(&quot;Unexpected proclamation list.&quot;);
+seen.add(id);
+const labels = root.querySelectorAll(&#x27;label[for=&quot;ncgi&#x27; + id + &#x27;&quot;]&#x27;);
+const small = labels.length === 1 &amp;&amp; labels[0].querySelector(&quot;small&quot;);
+const plain = small &amp;&amp; /^none$/i.test(small.textContent.trim());
+const name = plain ? &quot;None&quot; : small &amp;&amp; small.querySelector(&quot;b&quot;)?.textContent.trim();
+if (!name) throw Error(&quot;Cannot identify a proclamation.&quot;);
+rows.push({ id, plain, name, active: input.hasAttribute(&quot;checked&quot;) });
+}
+const selected = rows.filter(row =&gt; row.active);
+if (selected.length !== 1) throw Error(&quot;Cannot confirm the selection. Check the cog on your character sheet.&quot;);
+return { rows, current: selected[0] };
+}
+
+function choices(list) {
+const decorated = list.rows.filter(row =&gt; !row.plain);
+return mode === &quot;on&quot; || (mode === &quot;auto&quot; &amp;&amp; decorated.length &lt; 2) ? list.rows : decorated;
+}
+
+function checkSession() {
+if (w.procAndRollActive) throw Error(&quot;Mafia rotation is loaded. Run proc off in gCLI and reload chat first.&quot;);
+if (!/^[1-9]\d*$/.test(owner) || owner !== player() || !token()) {
+throw Error(&quot;Cannot identify this KoL session. Reopen chat and try again.&quot;);
+}
+}
+
+async function loadSheet(target) {
+checkSession();
+const options = { mode: &quot;same-origin&quot;, credentials: &quot;same-origin&quot;, redirect: &quot;error&quot;, cache: &quot;no-store&quot; };
+if (target) {
+options.method = &quot;POST&quot;;
+options.body = new URLSearchParams({ action: &quot;namecgi&quot;, whichcgi: target.id, pwd: token() });
+}
+const abort = new AbortController();
+const timer = w.setTimeout(() =&gt; abort.abort(), 12000);
+let html;
+try {
+const response = await request(sheet, { ...options, signal: abort.signal });
+if (!response.ok) throw Error();
+html = await response.text();
+} catch {
+throw Error(target ? &quot;Switch unconfirmed. Check your sheet before restarting.&quot; : &quot;Cannot load your character sheet.&quot;);
+} finally { w.clearTimeout(timer); }
+checkSession();
+const result = readSheet(html);
+if (target &amp;&amp; result.current.id !== target.id) throw Error(&quot;KoL kept &quot; + result.current.name + &quot;. No retry sent.&quot;);
+return result;
+}
+
+function status() {
+const count = catalog ? choices(catalog).length : 0;
+note((enabled ? &quot;ON&quot; : &quot;OFF&quot;) + (busy ? &quot; · working&quot; : &quot;&quot;) +
+(catalog ? &quot; · &quot; + catalog.current.name + &quot; · &quot; + count + &quot; choices&quot; : &quot;&quot;) +
+&quot; · plain &quot; + mode + &quot; · /proc help&quot;);
+}
+function stop() {
+enabled = false;
+waiting = 0;
+catalog = null;
+epoch++;
+}
+function failed(error) {
+stop();
+note(&quot;OFF · &quot; + error.message, true);
+}
+function needCycle(list) {
+const cycle = choices(list);
+if (cycle.length &lt; 2) throw Error(&quot;Need two choices. With one proclamation, try /proc plain on.&quot;);
+return cycle;
+}
+
+async function drain(manual = false) {
+if (busy) return;
+busy = true;
+const run = epoch;
+try {
+if (manual) catalog = await loadSheet();
+while (run === epoch &amp;&amp; (manual || (enabled &amp;&amp; waiting))) {
+if (!manual) waiting--;
+const list = needCycle(catalog);
+const next = list[(list.findIndex(row =&gt; row.active) + 1) % list.length];
+const pause = 650 - (Date.now() - lastPost);
+if (pause &gt; 0) await new Promise(resolve =&gt; w.setTimeout(resolve, pause));
+if (run !== epoch) break;
+lastPost = Date.now();
+const result = await loadSheet(next);
+if (run !== epoch) break;
+catalog = result;
+if (manual) note(&quot;Selected &quot; + result.current.name + &quot; · rotation &quot; + (enabled ? &quot;on&quot; : &quot;off&quot;));
+manual = false;
+}
+} catch (error) {
+if (run === epoch) failed(error);
+} finally { busy = false; }
+}
+
+function queueTurn() {
+if (!enabled) return;
+if (waiting &gt;= 10) return failed(Error(&quot;Too many queued lines. Use /proc on to resync.&quot;));
+waiting++;
+void drain();
+}
+
+async function command(arg) {
+if (arg === &quot;toggle&quot; || !arg) arg = enabled ? &quot;off&quot; : &quot;on&quot;;
+if (arg === &quot;off&quot;) {
+stop();
+return note(&quot;OFF · queue cleared&quot; + (busy ? &quot; · a request already sent may finish&quot; : &quot;&quot;));
+}
+if (arg === &quot;status&quot;) return status();
+if (arg === &quot;help&quot;) return note(&quot;/proc on or off · /proc next · /proc status · /proc plain on, off or auto&quot;);
+if (busy) return note(&quot;A request is in progress. Try again in a moment.&quot;);
+if (/^plain (on|off|auto)$/.test(arg)) {
+mode = arg.split(&quot; &quot;)[1];
+if (enabled &amp;&amp; choices(catalog).length &lt; 2) return failed(Error(&quot;Too few choices. Try /proc plain auto.&quot;));
+return status();
+}
+if (![&quot;on&quot;, &quot;next&quot;].includes(arg)) return note(&quot;Unknown command. Type /proc help.&quot;);
+if (enabled &amp;&amp; owner !== player()) return failed(Error(&quot;Player changed. Reopen chat.&quot;));
+owner = player();
+if (arg === &quot;next&quot;) return drain(true);
+stop();
+busy = true;
+const run = epoch;
+note(&quot;Reading your proclamation list…&quot;);
+try {
+const result = await loadSheet();
+if (run !== epoch) return;
+needCycle(result);
+catalog = result;
+enabled = true;
+busy = false;
+status();
+} catch (error) {
+if (run === epoch) failed(error);
+} finally { busy = false; }
+}
+
+function localCommand(event) {
+const input = graf();
+if (!input || event.isComposing) return;
+if (event.type === &quot;keydown&quot; &amp;&amp; (event.key !== &quot;Enter&quot; || event.target !== input)) return;
+if (event.type === &quot;submit&quot; &amp;&amp; event.target !== input.form) return;
+if (event.type === &quot;click&quot;) {
+const button = event.target.closest?.(&#x27;input[type=&quot;submit&quot;],input[type=&quot;button&quot;],button&#x27;);
+if (!button || !input.form || button.form !== input.form) return;
+}
+const match = /^\/proc(?:\s+([\s\S]*))?$/i.exec(input.value.trim());
+if (!match) return;
+event.preventDefault();
+event.stopImmediatePropagation();
+input.value = &quot;&quot;;
+input.focus();
+void command((match[1] || &quot;&quot;).toLowerCase().replace(/\s+/g, &quot; &quot;));
+}
+
+function classic(html) {
+for (const line of html.split(/&lt;br\s*\/?&gt;/i)) {
+const link = /&lt;a\b([^&gt;]*)&gt;/i.exec(line);
+if (!link) continue;
+const before = line.slice(0, link.index);
+const label = before.replace(/&lt;\/?(?:b|i|font|span)\b[^&gt;]*&gt;/gi, &quot;&quot;).trim();
+const id = /\shref\s*=\s*[&quot;&#x27;]?\/?showplayer\.php\?who=(\d+)(?=[&quot;&#x27;\s&amp;]|$)/i.exec(link[1]);
+if (/^\[[a-z][\w-]*\]$/i.test(label) &amp;&amp; /&lt;b\b/i.test(before) &amp;&amp; id?.[1] === owner) queueTurn();
+}
+}
+
+function chatURL(raw) {
+if (!raw) return;
+const url = new URL(raw, w.location.href);
+if (url.origin === here.origin &amp;&amp; /^\/(submitnewchat|newchatmessages)\.php$/.test(url.pathname)) return url;
+}
+
+function observe(url, data, run) {
+const submit = url.pathname === &quot;/submitnewchat.php&quot;;
+const history = !submit &amp;&amp; (!sawChat || url.searchParams.get(&quot;lasttime&quot;) === &quot;0&quot;);
+sawChat = true;
+if (typeof data === &quot;string&quot;) {
+if (!data.trimStart().startsWith(&quot;{&quot;)) {
+if (enabled &amp;&amp; run === epoch &amp;&amp; submit &amp;&amp; w.location.pathname === &quot;/lchat.php&quot;) classic(data);
+return;
+}
+data = JSON.parse(data);
+}
+if (!Array.isArray(data?.msgs)) return;
+const items = data.msgs.filter(m =&gt; m?.type === &quot;public&quot; &amp;&amp; /^[1-9]\d{0,19}$/.test(m.mid) &amp;&amp;
+/^\/?[a-z][\w-]*$/i.test(m.channel || &quot;&quot;) &amp;&amp; /^[01]$/.test(m.format ?? 0) &amp;&amp;
+String(m.who?.id) === player()).sort((a, b) =&gt; BigInt(a.mid) &lt; BigInt(b.mid) ? -1 : 1);
+for (const line of items) {
+const id = BigInt(line.mid);
+if (id &lt;= lastId) continue;
+lastId = id;
+if (enabled &amp;&amp; run === epoch &amp;&amp; !history &amp;&amp; !Number(line.notnew)) queueTurn();
+}
+}
+
+const nativeSend = w.XMLHttpRequest.prototype.send;
+w.XMLHttpRequest.prototype.send = function (...args) {
+const run = enabled ? epoch : -1;
+this.addEventListener(&quot;loadend&quot;, () =&gt; {
+try {
+const url = chatURL(this.responseURL);
+if (url &amp;&amp; this.status === 200) observe(url, this.response, run);
+} catch { /* Leave malformed chat responses alone. */ }
+}, { once: true });
+return nativeSend.apply(this, args);
+};
+w.fetch = function (...args) {
+const pending = request(...args);
+const run = enabled ? epoch : -1;
+pending.then(response =&gt; {
+const url = chatURL(response.url);
+if (url &amp;&amp; response.ok) return response.clone().text().then(body =&gt; observe(url, body, run));
+}).catch(() =&gt; {});
+return pending;
+};
+for (const type of [&quot;keydown&quot;, &quot;submit&quot;, &quot;click&quot;]) w.addEventListener(type, localCommand, true);
+doc[key] = command;
+if (bookmark) void command(&quot;on&quot;);
+else note(&quot;Ready · type /proc on to start&quot;);
+})(true);</textarea></details>
+</main>
+<script>
+const link=document.getElementById('bookmark'), tip=document.getElementById('tip');
+link.onclick=e=>{e.preventDefault(); tip.textContent='Drag the green link to your bookmarks bar, then click the saved bookmark while KoL chat is open.'};
+document.getElementById('copy').onclick=async()=>{
+ const url=link.getAttribute('href');
+ try {await navigator.clipboard.writeText(url);tip.textContent='Copied. Right-click the bookmarks bar, choose Add page, name it Proc & Roll, paste into the URL field and save.'}
+ catch {const area=document.getElementById('fallback');area.hidden=false;area.value=url;area.select();tip.textContent='Copy the selected text. Right-click the bookmarks bar, choose Add page, name it Proc & Roll, paste into the URL field and save.'}
+};
+</script>
+</html>

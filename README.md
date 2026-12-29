@@ -1,19 +1,60 @@
 # ProcAndRoll for browser chat
 
-[**Install ProcAndRoll.user.js**](https://raw.githubusercontent.com/sticky-ricky-01/ProcAndRoll/userscript/ProcAndRoll.user.js) · [View the source](./ProcAndRoll.user.js)
+ProcAndRoll changes the decoration on your Kingdom of Loathing name after
+each confirmed channel message or emote. Both options work without KoLmafia.
 
-Rotate your Kingdom of Loathing name proclamation after each confirmed channel
-message or emote. This branch includes a standalone userscript for browser
-chat. It works independently of KoLmafia.
+| Pick one | Each time you open chat |
+| --- | --- |
+| [Option 1 · HTML bookmark](#option-1-html-bookmark) · No extension needed | Click **Proc & Roll** on your bookmarks bar. |
+| [Option 2 · Tampermonkey](#option-2-tampermonkey) · Keeps the script installed | Wait for **Ready** and type `/proc on`. |
 
-1. If you already run the KoLmafia rotator, enter `proc off` in the gCLI and reload chat. Use one rotator at a time.
-2. Open the install link with Tampermonkey enabled and review the script. If you see source text, copy it into a new userscript and save it.
-3. Open or reload **tabbed chat**. When the green Ready notice appears, type `/proc on` in the chat box.
+**Already running ProcAndRoll in KoLmafia?** Enter `proc off` in the gCLI
+and reload chat first. Use one rotator and one chat pane at a time.
 
-Your first line keeps your current proclamation. The script checks the sender
-and message ID, then switches to the next choice on your character sheet.
-Give the switch a moment before sending another line. Private messages and
-command output do not count.
+## Option 1 (HTML bookmark)
+
+1. Open [**ProcAndRoll.html**](./ProcAndRoll.html). GitHub shows the code first. Click **Download raw file** (↓) beside **Raw** above the code.
+2. Open **Downloads** on your computer and double-click **ProcAndRoll.html**. You should see a green **Proc & Roll** button.
+3. Show your bookmarks bar. In Thorium or Chrome, press **Ctrl + Shift + B** if the bar is hidden.
+4. **Drag** the green button onto the bookmarks bar. You can close the setup page now.
+5. Open **tabbed chat** in KoL. With the game tab selected, click your new **Proc & Roll** bookmark. The green **ON** notice means rotation has started.
+
+Click the bookmark again to stop. After a chat reload, just click the saved bookmark to start again.
+
+<details>
+<summary>Can't find the download button or drag the bookmark?</summary>
+
+- **No download button?** [Download the ZIP](https://github.com/sticky-ricky-01/ProcAndRoll/archive/refs/heads/userscript.zip), extract it, and open **ProcAndRoll.html** inside the extracted folder.
+- **Dragging doesn't work?** Click **Copy bookmark URL** on the setup page. Right-click the bookmarks bar, choose **Add page**, name it **Proc & Roll**, paste into the **URL** field and save. Then follow step 5.
+
+</details>
+
+## Option 2 (Tampermonkey)
+
+1. Install **Tampermonkey** for [Thorium or Chrome](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [another supported browser](https://www.tampermonkey.net/).
+2. In Thorium or Chrome, right-click the Tampermonkey extension icon and choose **Manage extension**. Turn on **Allow User Scripts**. If that switch is missing, open `thorium://extensions` or `chrome://extensions` and enable **Developer mode**.
+3. With Tampermonkey enabled, open [**Install ProcAndRoll.user.js**](https://raw.githubusercontent.com/sticky-ricky-01/ProcAndRoll/userscript/ProcAndRoll.user.js). Review the script and click **Install** in Tampermonkey.
+4. Open or reload **tabbed chat** in KoL. When the green **Ready** notice appears, type `/proc on` in the chat box and press **Enter**. Look for **ON**.
+
+Tampermonkey loads the script each time chat opens. Type `/proc on` each time you want to start rotating.
+
+<details>
+<summary>Seeing “not allowed from this site” or a page of code?</summary>
+
+The install link needs a userscript manager. You can use [the bookmark](#option-1-html-bookmark) without one.
+
+If Tampermonkey is already enabled, right-click the **Install ProcAndRoll.user.js** link above and select **Copy link address**. Go to **Tampermonkey → Dashboard → Utilities → Install from URL**, paste the link and click **Install**. Review and confirm the installation, then follow step 4.
+
+If you prefer to copy the script, open [the source](./ProcAndRoll.user.js), click **Copy raw file** and choose **Create a new script** in Tampermonkey. Replace the entire template with the copied code and save.
+
+</details>
+
+## Check that it works
+
+Type `/proc status` in chat to see the active proclamation and number of choices.
+Your first channel message keeps your current name. Give the switch a moment,
+then send another line to see the next decoration. Private messages and command
+output don't count.
 
 ## Browser chat commands
 
@@ -28,14 +69,13 @@ command output do not count.
 | `/proc plain on` or `/proc plain off` | Always include or exclude the plain name. |
 | `/proc help` | Show the command list. |
 
-Rotation starts off each time chat loads. Use one chat pane. If a switch
-cannot be confirmed, rotation stops without retrying it. Check the cog on
+If a switch cannot be confirmed, rotation stops without retrying it. Check the cog on
 your character sheet and type `/proc on` to start again.
 
 Classic chat requires a channel label and sender link in the send confirmation.
 The script also supports local relay chat on `127.0.0.1` or `localhost`.
-The test suite used simulated replies. Live KoL and Greasemonkey compatibility
-are unverified.
+The automated checks use simulated chat replies. Greasemonkey compatibility
+is unverified.
 
 <details>
 <summary>KoLmafia installation and development notes from main</summary>
